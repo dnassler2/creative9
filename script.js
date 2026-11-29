@@ -154,6 +154,7 @@
   let activeDust = [];
   let activeFlash = null;
   let activeSplash = null;
+  let bgWhiteFramesLeft = 0;
   let wordQueue = [];
 
   function initEntities() {
@@ -229,6 +230,13 @@
   // --- 24fps Cadence Tick (analog artifacts & subliminal flashes) ---
   function update24fpsTick() {
     const analog = state.analogIntensity;
+
+    // Occasional white film background instead of archival black
+    if (bgWhiteFramesLeft > 0) {
+      bgWhiteFramesLeft -= 1;
+    } else if (Math.random() < 0.016) {
+      bgWhiteFramesLeft = Math.floor(rand(1, 5));
+    }
 
     // Gentle 24fps projector shutter flicker
     flickerAlpha = (Math.random() - 0.5) * 0.055 * analog;
@@ -360,6 +368,8 @@
       }
     }
 
+    const textColor = Math.sin(simTime * 0.5) < 0 ? PALETTE.black : PALETTE.cream;
+
     if (!activeFlash && wordQueue.length > 0) {
       const nextChar = wordQueue.shift();
       activeFlash = {
@@ -369,8 +379,7 @@
         y: height * 0.52,
         rotation: Math.random() < 0.2 ? (Math.random() < 0.5 ? -Math.PI / 2 : Math.PI / 2) : 0,
         size: height * rand(0.84, 0.98),
-        color: Math.random() < 0.75 ? PALETTE.cream : pick(state.activePalette.colors),
-        blend: Math.random() < 0.25 ? 'difference' : 'source-over',
+        color: textColor,
       };
     } else if (!activeFlash && Math.random() < 0.12 * state.textFrequency) {
       if (Math.random() < 0.42) {
@@ -385,8 +394,7 @@
           y: height * 0.52,
           rotation: Math.random() < 0.2 ? (Math.random() < 0.5 ? -Math.PI / 2 : Math.PI / 2) : 0,
           size: height * rand(0.84, 0.98),
-          color: Math.random() < 0.75 ? PALETTE.cream : pick(state.activePalette.colors),
-          blend: Math.random() < 0.25 ? 'difference' : 'source-over',
+          color: textColor,
         };
       } else {
         // Single random character filling screen top-to-bottom
@@ -399,8 +407,7 @@
           y: height * 0.52,
           rotation: sideways ? (Math.random() < 0.5 ? -Math.PI / 2 : Math.PI / 2) : 0,
           size: sideways ? Math.min(width, height) * rand(0.8, 0.96) : height * rand(0.86, 1.02),
-          color: Math.random() < 0.7 ? PALETTE.cream : pick(state.activePalette.colors),
-          blend: Math.random() < 0.25 ? 'difference' : 'source-over',
+          color: textColor,
         };
       }
     }
@@ -511,9 +518,9 @@
     if (!activeFlash) return;
 
     ctx.save();
-    ctx.globalCompositeOperation = activeFlash.blend;
+    ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = activeFlash.color;
-    ctx.globalAlpha = rand(0.82, 0.98);
+    ctx.globalAlpha = 1.0;
     ctx.translate(activeFlash.x, activeFlash.y);
     if (activeFlash.rotation !== 0) {
       ctx.rotate(activeFlash.rotation);
@@ -609,7 +616,9 @@
     vig.addColorStop(1, 'rgba(10, 10, 10, 0.86)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, width, height);
+  }
 
+  function renderFilmGate() {
     // 6. Subtle rounded 16mm film-gate matte
     const pad = Math.min(width, height) * 0.014;
     const radius = Math.min(width, height) * 0.032;
@@ -644,8 +653,8 @@
       }
     }
 
-    // Clear main canvas with archival black
-    ctx.fillStyle = PALETTE.black;
+    // Clear main canvas with archival black (or occasional white film flash)
+    ctx.fillStyle = bgWhiteFramesLeft > 0 ? PALETTE.cream : PALETTE.black;
     ctx.fillRect(0, 0, width, height);
 
     // Gate weave transform (subtle organic X/Y jitter)
@@ -659,10 +668,16 @@
     ctx.translate(weaveX, weaveY);
     renderColorSplash();
     renderKineticLines(simTime);
-    renderSubliminalAndLeader();
     ctx.restore();
 
     renderAnalogOverlay();
+
+    ctx.save();
+    ctx.translate(weaveX, weaveY);
+    renderSubliminalAndLeader();
+    ctx.restore();
+
+    renderFilmGate();
 
     requestAnimationFrame(renderFrame);
   }
