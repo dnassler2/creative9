@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>16MM — Experimental Celluloid Study</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%230a0a0a'/><rect x='2' y='2' width='12' height='12' rx='2' fill='none' stroke='%23f2efe9' stroke-width='1.5'/></svg>" />
+  <link rel="stylesheet" href="style.css" />
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <canvas id="film-canvas" aria-label="Generative 16mm experimental film canvas"></canvas>
+
+  <button
+    id="panel-toggle"
+    class="panel-toggle"
+    type="button"
+    aria-label="Toggle controls (H)"
+    aria-expanded="false"
+    aria-controls="control-panel"
+    title="Controls (H)"
+  >
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <rect x="2" y="3" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.25" />
+      <line x1="6" y1="7" x2="12" y2="7" stroke="currentColor" stroke-width="1.2" />
+      <line x1="6" y1="11" x2="12" y2="11" stroke="currentColor" stroke-width="1.2" />
+    </svg>
+    <span class="toggle-hint">H</span>
+  </button>
+
+  <aside id="control-panel" class="control-panel is-hidden" aria-label="Film projector controls">
+    <header class="panel-header">
+      <span class="panel-title">16MM // GATE CONTROLS</span>
+      <span id="status-badge" class="status-badge">24 FPS</span>
+    </header>
+
+    <div class="controls-grid">
+      <label class="control-row" for="ctrl-evolution">
+        <span class="control-label">
+          <span>Evolution Speed</span>
+          <output id="val-evolution" for="ctrl-evolution">0.70x</output>
+        </span>
+        <input id="ctrl-evolution" type="range" min="0.1" max="3.0" step="0.05" value="0.7" />
+      </label>
+
+      <label class="control-row" for="ctrl-color">
+        <span class="control-label">
+          <span>Splash Intensity</span>
+          <output id="val-color" for="ctrl-color">0%</output>
+        </span>
+        <input id="ctrl-color" type="range" min="0.0" max="1.5" step="0.05" value="0.0" />
+      </label>
+
+      <label class="control-row" for="ctrl-density">
+        <span class="control-label">
+          <span>Line Density</span>
+          <output id="val-density" for="ctrl-density">25%</output>
+        </span>
+        <input id="ctrl-density" type="range" min="0.0" max="1.5" step="0.05" value="0.25" />
+      </label>
+
+      <label class="control-row" for="ctrl-line-width">
+        <span class="control-label">
+          <span>Line Width</span>
+          <output id="val-line-width" for="ctrl-line-width">8.0x</output>
+        </span>
+        <input id="ctrl-line-width" type="range" min="0.2" max="8.0" step="0.1" value="8.0" />
+      </label>
+
+      <label class="control-row" for="ctrl-velocity">
+        <span class="control-label">
+          <span>Line Velocity</span>
+          <output id="val-velocity" for="ctrl-velocity">0.10x</output>
+        </span>
+        <input id="ctrl-velocity" type="range" min="0.1" max="3.0" step="0.05" value="0.1" />
+      </label>
+
+      <label class="control-row" for="ctrl-text">
+        <span class="control-label">
+          <span>Text Flash Freq</span>
+          <output id="val-text" for="ctrl-text">5%</output>
+        </span>
+        <input id="ctrl-text" type="range" min="0.0" max="2.0" step="0.05" value="0.05" />
+      </label>
+
+      <label class="control-row" for="ctrl-analog">
+        <span class="control-label">
+          <span>Grain &amp; Weave</span>
+          <output id="val-analog" for="ctrl-analog">100%</output>
+        </span>
+        <input id="ctrl-analog" type="range" min="0.0" max="2.0" step="0.05" value="1.0" />
+      </label>
+
+      <div class="control-row palette-row">
+        <label class="control-label" for="ctrl-palette-theme">
+          <span>Line Palette</span>
+          <span id="palette-name" class="palette-name">Archival 16mm</span>
+        </label>
+        <div class="palette-controls">
+          <select id="ctrl-palette-theme" class="theme-select" aria-label="Line colour palette theme">
+            <option value="any">Any Theme</option>
+            <option value="bw">Black &amp; White</option>
+            <option value="blue-grey">Blue, White, Black &amp; Greys</option>
+            <option value="colorful">Colourful Coherent</option>
+          </select>
+          <button id="btn-new-palette" class="action-btn palette-btn" type="button" title="Randomize line palette (P)">
+            <span>New</span>
+            <kbd>P</kbd>
+          </button>
+        </div>
+        <div id="palette-swatches" class="palette-swatches" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <div class="panel-actions">
+      <button id="btn-play-pause" class="action-btn" type="button">
+        <span id="play-pause-label">Pause</span>
+        <kbd>Space</kbd>
+      </button>
+      <button id="btn-save-frame" class="action-btn" type="button">
+        <span>Save Frame</span>
+        <kbd>S</kbd>
+      </button>
+    </div>
+
+    <footer class="panel-footer">
+      <span><kbd>H</kbd> Toggle</span>
+      <span><kbd>Space</kbd> Play/Pause</span>
+      <span><kbd>S</kbd> Export PNG</span>
+    </footer>
+  </aside>
+</body>
+</html>
