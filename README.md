@@ -20,7 +20,7 @@ A self-contained, zero-dependency generative art experiment built with HTML5 Can
 
 ## Controls & Shortcuts
 
-Click the corner toggle icon or press **`H`** to open the control panel.
+Press **`H`** to open or hide the control panel.
 
 | Control / Key | Description |
 | :--- | :--- |

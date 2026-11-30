@@ -60,14 +60,16 @@ body.hide-cursor * {
   font-size: 11px;
   letter-spacing: 0.08em;
   cursor: pointer;
-  opacity: 0.42;
-  transition: opacity 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease, visibility 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
 }
 
-.panel-toggle:hover,
-.panel-toggle:focus-visible,
 .panel-toggle[aria-expanded="true"] {
   opacity: 0.95;
+  visibility: visible;
+  pointer-events: auto;
   border-color: rgba(242, 239, 233, 0.4);
   background: rgba(10, 10, 10, 0.85);
   outline: none;
