@@ -164,6 +164,7 @@
   let autoTargetDensity = 0.25;
   let autoNextWidthShift = 3.0;
   let autoNextDensityShift = 4.5;
+  let autoNextPaletteShift = 8.0;
 
   function initEntities() {
     kineticLines.length = 0;
@@ -671,6 +672,10 @@
           autoTargetDensity = rand(0.15, 1.35);
           autoNextDensityShift = simTime + rand(3.5, 8.0);
         }
+        if (simTime >= autoNextPaletteShift) {
+          randomizeLinePalette();
+          autoNextPaletteShift = simTime + rand(7.0, 14.0);
+        }
         state.lineWidth += (autoTargetWidth - state.lineWidth) * Math.min(1, dt * 0.85);
         state.lineDensity += (autoTargetDensity - state.lineDensity) * Math.min(1, dt * 0.65);
 
@@ -757,6 +762,7 @@
       autoTargetDensity = state.lineDensity;
       autoNextWidthShift = simTime + 1.2;
       autoNextDensityShift = simTime + 2.0;
+      autoNextPaletteShift = simTime + 6.0;
     }
   }
 

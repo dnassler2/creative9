@@ -9,7 +9,7 @@ A self-contained, zero-dependency generative art experiment built with HTML5 Can
   - Procedural real-time film grain, subtle X/Y gate weave, vertical emulsion scratches, fleeting dust specks and micro-fibers, 24fps-cadence brightness flicker, and occasional archival grey background flashes.
 - **Kinetic Vertical Bars**:
   - Full-height vertical lines oscillating smoothly across the frame with sine and cubic easing using `screen` blending.
-  - **Auto Mode** (enabled by default) periodically shifts both line width and line density over time.
+  - **Auto Mode** (enabled by default) periodically shifts line width, line density, and line colour palette over time.
   - Curated, randomizable line colour palettes across multiple themes: *Black & White*, *Blue, White, Black & Greys*, and *Colourful Coherent*.
 - **Periodic Colour Splashes**:
   - Occasional single-frame screen-filling colour blobs and multi-frame top-to-bottom evolving colour washes.
