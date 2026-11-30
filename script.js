@@ -64,11 +64,11 @@
   // --- State ---
   const state = {
     evolutionSpeed: 0.7,
-    colorIntensity: 0.0,
+    colorIntensity: 1.5,
     lineDensity: 0.25,
     lineWidth: 8.0,
     lineVelocity: 0.1,
-    textFrequency: 0.05,
+    textFrequency: 0.65,
     analogIntensity: 1.0,
     paletteTheme: 'any',
     activePalette: LINE_PALETTES.colorful[0],
