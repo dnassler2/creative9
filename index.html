@@ -35,6 +35,11 @@
     </header>
 
     <div class="controls-grid">
+      <button id="btn-auto-mode" class="action-btn is-active" type="button" aria-pressed="true">
+        <span>Auto Mode: <strong id="auto-mode-label">ON</strong></span>
+        <kbd>A</kbd>
+      </button>
+
       <label class="control-row" for="ctrl-evolution">
         <span class="control-label">
           <span>Evolution Speed</span>
@@ -86,9 +91,9 @@
       <label class="control-row" for="ctrl-analog">
         <span class="control-label">
           <span>Grain &amp; Weave</span>
-          <output id="val-analog" for="ctrl-analog">100%</output>
+          <output id="val-analog" for="ctrl-analog">200%</output>
         </span>
-        <input id="ctrl-analog" type="range" min="0.0" max="2.0" step="0.05" value="1.0" />
+        <input id="ctrl-analog" type="range" min="0.0" max="2.0" step="0.05" value="2.0" />
       </label>
 
       <div class="control-row palette-row">

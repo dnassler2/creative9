@@ -69,9 +69,10 @@
     lineWidth: 8.0,
     lineVelocity: 0.1,
     textFrequency: 0.65,
-    analogIntensity: 1.0,
+    analogIntensity: 2.0,
     paletteTheme: 'any',
     activePalette: LINE_PALETTES.colorful[0],
+    autoMode: true,
     paused: false,
     panelOpen: false,
   };
@@ -86,6 +87,8 @@
   const btnPlayPause = document.getElementById('btn-play-pause');
   const playPauseLabel = document.getElementById('play-pause-label');
   const btnSaveFrame = document.getElementById('btn-save-frame');
+  const btnAutoMode = document.getElementById('btn-auto-mode');
+  const autoModeLabel = document.getElementById('auto-mode-label');
   const paletteThemeSelect = document.getElementById('ctrl-palette-theme');
   const btnNewPalette = document.getElementById('btn-new-palette');
   const paletteNameEl = document.getElementById('palette-name');
@@ -154,8 +157,13 @@
   let activeDust = [];
   let activeFlash = null;
   let activeSplash = null;
-  let bgWhiteFramesLeft = 0;
+  let bgGreyFramesLeft = 0;
+  let bgGreyColor = '#4a4946';
   let wordQueue = [];
+  let autoTargetWidth = 8.0;
+  let autoTargetDensity = 0.25;
+  let autoNextWidthShift = 3.0;
+  let autoNextDensityShift = 4.5;
 
   function initEntities() {
     kineticLines.length = 0;
@@ -231,11 +239,13 @@
   function update24fpsTick() {
     const analog = state.analogIntensity;
 
-    // Occasional white film background instead of archival black
-    if (bgWhiteFramesLeft > 0) {
-      bgWhiteFramesLeft -= 1;
+    // Occasional shade-of-grey film background instead of archival black
+    if (bgGreyFramesLeft > 0) {
+      bgGreyFramesLeft -= 1;
     } else if (Math.random() < 0.016) {
-      bgWhiteFramesLeft = Math.floor(rand(1, 5));
+      bgGreyFramesLeft = Math.floor(rand(1, 5));
+      const shade = Math.floor(rand(42, 165));
+      bgGreyColor = `rgb(${shade}, ${shade}, ${Math.max(0, shade - 3)})`;
     }
 
     // Gentle 24fps projector shutter flicker
@@ -652,6 +662,31 @@
 
     if (!state.paused) {
       simTime += dt;
+      if (state.autoMode) {
+        if (simTime >= autoNextWidthShift) {
+          autoTargetWidth = rand(0.4, 8.0);
+          autoNextWidthShift = simTime + rand(2.5, 6.5);
+        }
+        if (simTime >= autoNextDensityShift) {
+          autoTargetDensity = rand(0.15, 1.35);
+          autoNextDensityShift = simTime + rand(3.5, 8.0);
+        }
+        state.lineWidth += (autoTargetWidth - state.lineWidth) * Math.min(1, dt * 0.85);
+        state.lineDensity += (autoTargetDensity - state.lineDensity) * Math.min(1, dt * 0.65);
+
+        const widthInput = document.getElementById('ctrl-line-width');
+        const widthOut = document.getElementById('val-line-width');
+        const densityInput = document.getElementById('ctrl-density');
+        const densityOut = document.getElementById('val-density');
+        if (widthInput && widthOut) {
+          widthInput.value = state.lineWidth.toFixed(1);
+          widthOut.textContent = `${state.lineWidth.toFixed(1)}x`;
+        }
+        if (densityInput && densityOut) {
+          densityInput.value = state.lineDensity.toFixed(2);
+          densityOut.textContent = `${Math.round(state.lineDensity * 100)}%`;
+        }
+      }
       const frameIndex = Math.floor(simTime * 24);
       if (frameIndex !== lastFrameIndex) {
         lastFrameIndex = frameIndex;
@@ -659,8 +694,8 @@
       }
     }
 
-    // Clear main canvas with archival black (or occasional white film flash)
-    ctx.fillStyle = bgWhiteFramesLeft > 0 ? PALETTE.cream : PALETTE.black;
+    // Clear main canvas with archival black (or occasional shade of grey)
+    ctx.fillStyle = bgGreyFramesLeft > 0 ? bgGreyColor : PALETTE.black;
     ctx.fillRect(0, 0, width, height);
 
     // Gate weave transform (subtle organic X/Y jitter)
@@ -710,23 +745,39 @@
     link.click();
   }
 
-  function bindRange(id, outputId, key, formatter) {
+  function setAutoMode(enabled) {
+    state.autoMode = typeof enabled === 'boolean' ? enabled : !state.autoMode;
+    if (btnAutoMode && autoModeLabel) {
+      btnAutoMode.classList.toggle('is-active', state.autoMode);
+      btnAutoMode.setAttribute('aria-pressed', String(state.autoMode));
+      autoModeLabel.textContent = state.autoMode ? 'ON' : 'OFF';
+    }
+    if (state.autoMode) {
+      autoTargetWidth = state.lineWidth;
+      autoTargetDensity = state.lineDensity;
+      autoNextWidthShift = simTime + 1.2;
+      autoNextDensityShift = simTime + 2.0;
+    }
+  }
+
+  function bindRange(id, outputId, key, formatter, onUserInput) {
     const input = document.getElementById(id);
     const output = document.getElementById(outputId);
-    const update = () => {
+    const update = (fromEvent) => {
       const val = parseFloat(input.value);
       state[key] = val;
       output.textContent = formatter(val);
+      if (fromEvent && onUserInput) onUserInput();
     };
-    input.addEventListener('input', update);
-    update();
+    input.addEventListener('input', () => update(true));
+    update(false);
   }
 
   function bindControls() {
     bindRange('ctrl-evolution', 'val-evolution', 'evolutionSpeed', (v) => `${v.toFixed(2)}x`);
     bindRange('ctrl-color', 'val-color', 'colorIntensity', (v) => `${Math.round(v * 100)}%`);
-    bindRange('ctrl-density', 'val-density', 'lineDensity', (v) => `${Math.round(v * 100)}%`);
-    bindRange('ctrl-line-width', 'val-line-width', 'lineWidth', (v) => `${v.toFixed(1)}x`);
+    bindRange('ctrl-density', 'val-density', 'lineDensity', (v) => `${Math.round(v * 100)}%`, () => setAutoMode(false));
+    bindRange('ctrl-line-width', 'val-line-width', 'lineWidth', (v) => `${v.toFixed(1)}x`, () => setAutoMode(false));
     bindRange('ctrl-velocity', 'val-velocity', 'lineVelocity', (v) => `${v.toFixed(2)}x`);
     bindRange('ctrl-text', 'val-text', 'textFrequency', (v) => `${Math.round(v * 100)}%`);
     bindRange('ctrl-analog', 'val-analog', 'analogIntensity', (v) => `${Math.round(v * 100)}%`);
@@ -734,6 +785,7 @@
     panelToggle.addEventListener('click', () => togglePanel());
     btnPlayPause.addEventListener('click', togglePlayPause);
     btnSaveFrame.addEventListener('click', saveFrame);
+    btnAutoMode.addEventListener('click', () => setAutoMode());
     btnNewPalette.addEventListener('click', randomizeLinePalette);
     paletteThemeSelect.addEventListener('change', () => {
       state.paletteTheme = paletteThemeSelect.value;
@@ -747,7 +799,8 @@
           e.code !== 'Space' &&
           e.key.toLowerCase() !== 'h' &&
           e.key.toLowerCase() !== 's' &&
-          e.key.toLowerCase() !== 'p'
+          e.key.toLowerCase() !== 'p' &&
+          e.key.toLowerCase() !== 'a'
         ) {
           return;
         }
@@ -764,8 +817,24 @@
       } else if (e.key === 'p' || e.key === 'P') {
         e.preventDefault();
         randomizeLinePalette();
+      } else if (e.key === 'a' || e.key === 'A') {
+        e.preventDefault();
+        setAutoMode();
       }
     });
+
+    // Auto-hide mouse cursor after 2 seconds of inactivity
+    let cursorTimer = null;
+    const resetCursorTimer = () => {
+      document.body.classList.remove('hide-cursor');
+      clearTimeout(cursorTimer);
+      cursorTimer = setTimeout(() => {
+        document.body.classList.add('hide-cursor');
+      }, 2000);
+    };
+    window.addEventListener('mousemove', resetCursorTimer, { passive: true });
+    window.addEventListener('mousedown', resetCursorTimer, { passive: true });
+    resetCursorTimer();
   }
 
   // --- Bootstrap ---
