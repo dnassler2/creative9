@@ -348,6 +348,7 @@
           activeSplash = {
             kind: 'blob',
             framesLeft,
+            singleRenderOnly: true,
             color,
             alpha,
             cx: 0.5 + rand(-0.1, 0.1),
@@ -425,8 +426,8 @@
     if (activeSplash.kind === 'vertical-band') {
       const lp = activeSplash.leftPoints;
       const rp = activeSplash.rightPoints;
-      const yTop = -16;
-      const ySpan = height + 32;
+      const yTop = -32;
+      const ySpan = height + 64;
 
       ctx.beginPath();
       ctx.moveTo(lp[0].x * width, yTop);
@@ -446,6 +447,7 @@
         const midY = yTop + ((prev.y + curr.y) * 0.5) * ySpan;
         ctx.quadraticCurveTo(prev.x * width, yTop + prev.y * ySpan, midX, midY);
       }
+      ctx.lineTo(rp[0].x * width, yTop);
       ctx.closePath();
       ctx.fill();
     } else {
@@ -481,6 +483,10 @@
     }
 
     ctx.restore();
+
+    if (activeSplash.singleRenderOnly && !state.paused) {
+      activeSplash = null;
+    }
   }
 
   // --- Layer 2: Kinetic Vertical Lines ---
@@ -505,7 +511,7 @@
       const w = Math.max(1, line.width * widthScale);
 
       ctx.save();
-      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalCompositeOperation = 'screen';
       ctx.globalAlpha = 1.0;
       ctx.fillStyle = line.color;
       ctx.fillRect(x - w * 0.5, -16, w, height + 32);
