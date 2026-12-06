@@ -42,24 +42,39 @@
 
   const FILM_WORDS = [
     'LIGHT',
-    'FRAME',
-    'DRIFT',
-    'PULSE',
-    'SHADOW',
-    'SILVER',
-    'SILENCE',
-    'MOTION',
-    'GRAIN',
     'TIME',
-    'VISION',
-    'RHYTHM',
-    'FLICKER',
-    'EMULSION',
-    'CELLULOID',
+    'DAYLIGHT SAVINGS ENDED',
+    'SHORTER DAYS',
+    'DARK EARLY',
     'SOLITUDE',
+    '[20261206]',
+    '>DECEMBER 2026<',
+    '{CREATIVE9}',
+    '[HOWLAND AVE]',
+    '<<<TORONTO TRIP DEC 2026>>>',
+    '*APARTMENT HUNTING*',
+    'SUPPLYING',
+    'TEACHING',
+    'TIRED...',
+    'ANNEX',
+    'SUBWAY',
+    'DUPONT',
+    'BATHURST',
+    'SPADINA',
+    'CASA LOMA',
+    'XYZ STORAGE',
+    'COMMUNAUTO CAR RENTAL',
+    'BACK TO LONDON',
+    'SO MUCH TO DO HERE',
+    'NOT AS MUCH TO DO',
+    'RETIRING???',
+    '******',
+    '\\\\//',
+    '////////',
+    '/\/\/\/\\'
   ];
 
-  const CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const CHARACTERS = '*+@#^&';
 
   // --- State ---
   const state = {
@@ -160,6 +175,8 @@
   let bgGreyFramesLeft = 0;
   let bgGreyColor = '#4a4946';
   let wordQueue = [];
+  let wordRotation = 0;
+  let wordSize = 0;
   let autoTargetWidth = 8.0;
   let autoTargetDensity = 0.25;
   let autoNextWidthShift = 3.0;
@@ -204,10 +221,10 @@
     const pool =
       theme === 'any'
         ? [
-            ...LINE_PALETTES.bw,
-            ...LINE_PALETTES['blue-grey'],
-            ...LINE_PALETTES.colorful,
-          ]
+          ...LINE_PALETTES.bw,
+          ...LINE_PALETTES['blue-grey'],
+          ...LINE_PALETTES.colorful,
+        ]
         : LINE_PALETTES[theme] || LINE_PALETTES.colorful;
 
     let next = pick(pool);
@@ -385,41 +402,70 @@
     if (!activeFlash && wordQueue.length > 0) {
       const nextChar = wordQueue.shift();
       activeFlash = {
-        char: nextChar,
+        text: nextChar,
         framesLeft: 1,
-        x: width * 0.5 + rand(-width * 0.14, width * 0.14),
+        x: width * 0.5 + rand(-width * 0.1, width * 0.1),
         y: height * 0.52,
-        rotation: Math.random() < 0.2 ? (Math.random() < 0.5 ? -Math.PI / 2 : Math.PI / 2) : 0,
-        size: height * rand(0.84, 0.98),
+        rotation: wordRotation,
+        size: wordSize,
         color: textColor,
+        fitToFrame: false,
       };
     } else if (!activeFlash && Math.random() < 0.12 * state.textFrequency) {
-      if (Math.random() < 0.42) {
-        // Queue a whole word to spell out character by character, 1 frame per letter
+      const modeRoll = Math.random();
+      if (modeRoll < 0.28) {
+        // Queue a whole word to spell out 1 huge character per frame, all consistently oriented
         const word = pick(FILM_WORDS);
         wordQueue = word.split('');
+        wordRotation =
+          Math.random() < 0.6 ? 0 : Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2;
+        wordSize =
+          wordRotation !== 0
+            ? Math.min(width, height) * rand(0.8, 0.94)
+            : height * rand(0.84, 0.98);
         const firstChar = wordQueue.shift();
         activeFlash = {
-          char: firstChar,
+          text: firstChar,
           framesLeft: 1,
-          x: width * 0.5 + rand(-width * 0.14, width * 0.14),
+          x: width * 0.5 + rand(-width * 0.1, width * 0.1),
           y: height * 0.52,
-          rotation: Math.random() < 0.2 ? (Math.random() < 0.5 ? -Math.PI / 2 : Math.PI / 2) : 0,
-          size: height * rand(0.84, 0.98),
+          rotation: wordRotation,
+          size: wordSize,
           color: textColor,
+          fitToFrame: false,
+        };
+      } else if (modeRoll < 0.54) {
+        // Whole word in a single frame (horizontally or rotated 90°), sized to fit screen
+        const word = pick(FILM_WORDS);
+        const rotation =
+          Math.random() < 0.5 ? 0 : Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2;
+        activeFlash = {
+          text: word,
+          framesLeft: Math.random() < 0.75 ? 1 : 2,
+          x: width * 0.5,
+          y: height * 0.5,
+          rotation,
+          size: 100,
+          color: textColor,
+          fitToFrame: true,
         };
       } else {
-        // Single random character filling screen top-to-bottom
+        // Single random character with random orientation (normal or ±90°)
         const char = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
-        const sideways = Math.random() < 0.35;
+        const rotation =
+          Math.random() < 0.65 ? 0 : Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2;
         activeFlash = {
-          char,
+          text: char,
           framesLeft: Math.random() < 0.8 ? 1 : 2,
           x: rand(0.2, 0.8) * width,
           y: height * 0.52,
-          rotation: sideways ? (Math.random() < 0.5 ? -Math.PI / 2 : Math.PI / 2) : 0,
-          size: sideways ? Math.min(width, height) * rand(0.8, 0.96) : height * rand(0.86, 1.02),
+          rotation,
+          size:
+            rotation !== 0
+              ? Math.min(width, height) * rand(0.8, 0.96)
+              : height * rand(0.86, 1.02),
           color: textColor,
+          fitToFrame: false,
         };
       }
     }
@@ -542,10 +588,20 @@
     if (activeFlash.rotation !== 0) {
       ctx.rotate(activeFlash.rotation);
     }
-    ctx.font = `700 ${Math.round(activeFlash.size)}px ui-monospace, Menlo, Helvetica, Arial, sans-serif`;
+    let fontSize = activeFlash.size;
+    if (activeFlash.fitToFrame) {
+      ctx.font = '700 100px ui-monospace, Menlo, Helvetica, Arial, sans-serif';
+      const measured = ctx.measureText(activeFlash.text).width || 100;
+      const isVertical = activeFlash.rotation !== 0;
+      const maxSpan = (isVertical ? height : width) * 0.86;
+      const maxCross = (isVertical ? width : height) * 0.72;
+      fontSize = Math.min(maxCross, (maxSpan / measured) * 100);
+    }
+
+    ctx.font = `700 ${Math.round(fontSize)}px ui-monospace, Menlo, Helvetica, Arial, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(activeFlash.char, 0, 0);
+    ctx.fillText(activeFlash.text, 0, 0);
     ctx.restore();
   }
 
