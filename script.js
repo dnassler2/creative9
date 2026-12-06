@@ -177,6 +177,8 @@
   let wordQueue = [];
   let wordRotation = 0;
   let wordSize = 0;
+  let wordX = 0.5;
+  let wordY = 0.52;
   let autoTargetWidth = 8.0;
   let autoTargetDensity = 0.25;
   let autoNextWidthShift = 3.0;
@@ -404,8 +406,8 @@
       activeFlash = {
         text: nextChar,
         framesLeft: 1,
-        x: width * 0.5 + rand(-width * 0.1, width * 0.1),
-        y: height * 0.52,
+        x: wordX * width,
+        y: wordY * height,
         rotation: wordRotation,
         size: wordSize,
         color: textColor,
@@ -414,7 +416,7 @@
     } else if (!activeFlash && Math.random() < 0.12 * state.textFrequency) {
       const modeRoll = Math.random();
       if (modeRoll < 0.28) {
-        // Queue a whole word to spell out 1 huge character per frame, all consistently oriented
+        // Queue a whole word to spell out 1 huge character per frame, all consistently oriented & placed
         const word = pick(FILM_WORDS);
         wordQueue = word.split('');
         wordRotation =
@@ -423,19 +425,21 @@
           wordRotation !== 0
             ? Math.min(width, height) * rand(0.8, 0.94)
             : height * rand(0.84, 0.98);
+        wordX = rand(0.18, 0.82);
+        wordY = wordRotation !== 0 ? rand(0.28, 0.72) : rand(0.42, 0.62);
         const firstChar = wordQueue.shift();
         activeFlash = {
           text: firstChar,
           framesLeft: 1,
-          x: width * 0.5 + rand(-width * 0.1, width * 0.1),
-          y: height * 0.52,
+          x: wordX * width,
+          y: wordY * height,
           rotation: wordRotation,
           size: wordSize,
           color: textColor,
           fitToFrame: false,
         };
       } else if (modeRoll < 0.54) {
-        // Whole word in a single frame (horizontally or rotated 90°), sized to fit screen
+        // Whole word in a single frame (horizontally or rotated 90°), sized to fit screen at varied placement
         const word = pick(FILM_WORDS);
         const rotation =
           Math.random() < 0.5 ? 0 : Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2;
@@ -444,21 +448,24 @@
           framesLeft: Math.random() < 0.75 ? 1 : 2,
           x: width * 0.5,
           y: height * 0.5,
+          xNorm: Math.random(),
+          yNorm: Math.random(),
+          spanScale: rand(0.45, 0.86),
           rotation,
           size: 100,
           color: textColor,
           fitToFrame: true,
         };
       } else {
-        // Single random character with random orientation (normal or ±90°)
+        // Single random character with random orientation & varied placement
         const char = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
         const rotation =
           Math.random() < 0.65 ? 0 : Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2;
         activeFlash = {
           text: char,
           framesLeft: Math.random() < 0.8 ? 1 : 2,
-          x: rand(0.2, 0.8) * width,
-          y: height * 0.52,
+          x: rand(0.15, 0.85) * width,
+          y: rand(0.32, 0.72) * height,
           rotation,
           size:
             rotation !== 0
@@ -584,18 +591,36 @@
     ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = activeFlash.color;
     ctx.globalAlpha = 1.0;
-    ctx.translate(activeFlash.x, activeFlash.y);
-    if (activeFlash.rotation !== 0) {
-      ctx.rotate(activeFlash.rotation);
-    }
+
+    let drawX = activeFlash.x;
+    let drawY = activeFlash.y;
     let fontSize = activeFlash.size;
     if (activeFlash.fitToFrame) {
       ctx.font = '700 100px ui-monospace, Menlo, Helvetica, Arial, sans-serif';
       const measured = ctx.measureText(activeFlash.text).width || 100;
       const isVertical = activeFlash.rotation !== 0;
-      const maxSpan = (isVertical ? height : width) * 0.86;
+      const maxSpan = (isVertical ? height : width) * (activeFlash.spanScale || 0.86);
       const maxCross = (isVertical ? width : height) * 0.72;
       fontSize = Math.min(maxCross, (maxSpan / measured) * 100);
+
+      const textW = (measured * fontSize) / 100;
+      const boxW = isVertical ? fontSize : textW;
+      const boxH = isVertical ? textW : fontSize;
+      const marginX = boxW * 0.5 + width * 0.05;
+      const marginY = boxH * 0.5 + height * 0.05;
+      drawX =
+        marginX >= width - marginX
+          ? width * 0.5
+          : marginX + activeFlash.xNorm * (width - marginX * 2);
+      drawY =
+        marginY >= height - marginY
+          ? height * 0.5
+          : marginY + activeFlash.yNorm * (height - marginY * 2);
+    }
+
+    ctx.translate(drawX, drawY);
+    if (activeFlash.rotation !== 0) {
+      ctx.rotate(activeFlash.rotation);
     }
 
     ctx.font = `700 ${Math.round(fontSize)}px ui-monospace, Menlo, Helvetica, Arial, sans-serif`;
