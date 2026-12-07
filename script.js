@@ -42,10 +42,11 @@
 
   const FILM_WORDS = [
     'LIGHT',
-    'TIME',
+    'TIME FOR A BREAK',
     'DAYLIGHT SAVINGS ENDED',
-    'SHORTER DAYS',
+    '*SHORTER* DAYS',
     'DARK EARLY',
+    'SUNSET @ 16:50',
     'SOLITUDE',
     '[20261206]',
     '>DECEMBER 2026<',
@@ -57,11 +58,21 @@
     'WHERE DO YOU WANT TO BE???',
     'CHRISTMAS IN LONDON 2026',
     '*APARTMENT HUNTING*',
+    'TOO SMALL APARTMENTS!!!',
+    'TOO EXPENSIVE!!!',
+    'NO CHRISTMAS DECORATIONS = SO SAD!!!!',
     'SUPPLYING',
     'TEACHING',
     'TIRED...',
     'ANNEX',
     'SUBWAY',
+    'I LIKE THE SUBWAY',
+    'DUNDAS & BLOOR',
+    'YONGE & EGLINTON',
+    'EATALY',
+    'DINNER @ EATALY',
+    'SLOW WALKING :(',
+    'DAVISVILLE',
     'DUPONT',
     'BATHURST',
     'SPADINA',
@@ -185,6 +196,7 @@
   let wordSize = 0;
   let wordX = 0.5;
   let wordY = 0.52;
+  let wordColor = PALETTE.cream;
   let autoTargetWidth = 8.0;
   let autoTargetDensity = 0.25;
   let autoNextWidthShift = 3.0;
@@ -405,7 +417,9 @@
       }
     }
 
-    const textColor = Math.sin(simTime * 0.5) < 0 ? PALETTE.black : PALETTE.cream;
+    const baseTextColor = Math.sin(simTime * 0.5) < 0 ? PALETTE.black : PALETTE.cream;
+    const pickTextColor = () =>
+      Math.random() < 0.35 ? pick(state.activePalette.colors) : baseTextColor;
 
     if (!activeFlash && wordQueue.length > 0) {
       const nextChar = wordQueue.shift();
@@ -416,7 +430,7 @@
         y: wordY * height,
         rotation: wordRotation,
         size: wordSize,
-        color: textColor,
+        color: wordColor,
         fitToFrame: false,
       };
     } else if (!activeFlash && Math.random() < 0.12 * state.textFrequency) {
@@ -433,6 +447,7 @@
             : height * rand(0.84, 0.98);
         wordX = rand(0.18, 0.82);
         wordY = wordRotation !== 0 ? rand(0.28, 0.72) : rand(0.42, 0.62);
+        wordColor = pickTextColor();
         const firstChar = wordQueue.shift();
         activeFlash = {
           text: firstChar,
@@ -441,7 +456,7 @@
           y: wordY * height,
           rotation: wordRotation,
           size: wordSize,
-          color: textColor,
+          color: wordColor,
           fitToFrame: false,
         };
       } else if (modeRoll < 0.54) {
@@ -459,7 +474,7 @@
           spanScale: rand(0.45, 0.86),
           rotation,
           size: 100,
-          color: textColor,
+          color: pickTextColor(),
           fitToFrame: true,
         };
       } else {
@@ -477,7 +492,7 @@
             rotation !== 0
               ? Math.min(width, height) * rand(0.8, 0.96)
               : height * rand(0.86, 1.02),
-          color: textColor,
+          color: pickTextColor(),
           fitToFrame: false,
         };
       }
